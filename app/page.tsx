@@ -50,20 +50,25 @@ export default function Home() {
       return;
     }
 
-    const response = await fetch("/api/predict", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
+    let response: Response;
+    let data: PredictionResponse & { error?: string; details?: string };
 
-    const data = (await response.json()) as PredictionResponse & {
-      error?: string;
-      details?: string;
-    };
+    try {
+      response = await fetch("/api/predict", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      data = (await response.json()) as typeof data;
+    } catch {
+      setLoading(false);
+      setError("Blad polaczenia z serwerem. Sprawdz polaczenie i sprobuj ponownie.");
+      return;
+    }
 
     if (!response.ok) {
       setLoading(false);
-      setError(data.details || data.error || "Nie udalo sie pobrac predykcji.");
+      setError(data.error || data.details || "Nie udało się pobrać predykcji.");
       return;
     }
 
@@ -108,9 +113,6 @@ export default function Home() {
           <h1 className="max-w-4xl text-4xl font-bold leading-tight tracking-tight text-slate-900 md:text-5xl">
             Sprawdz, ile warte jest Twoje mieszkanie
           </h1>
-          <p className="max-w-3xl text-base text-slate-600 md:text-lg">
-            Otrzymaj precyzyjna wycene oparta na 50 000+ ofertach rynkowych w 30 sekund.
-          </p>
           <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-sm font-medium text-emerald-700">
             <span>Model AI gotowy do analizy</span>
             <ArrowRight className="h-4 w-4" />

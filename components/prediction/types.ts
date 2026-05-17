@@ -30,16 +30,16 @@ export type PredictionFormState = {
 };
 
 export const INITIAL_FORM: PredictionFormState = {
-  addressQuery: "Rondo Daszynskiego, Warszawa",
-  city: "Warszawa",
-  latitude: "52.2297",
-  longitude: "21.0122",
+  addressQuery: "Rynek, Wrocław",
+  city: "Wrocław",
+  latitude: "51.1099",
+  longitude: "17.0319",
   market_type: "secondary",
   area: "52",
   rooms: "2",
   floor: "3",
   total_floors: "8",
-  build_year: "2018",
+  build_year: "1980",
   finish_condition: "3",
   has_basement: false,
   has_garage: true,

@@ -147,6 +147,7 @@ export function PredictionForm({
   const [addressLoading, setAddressLoading] = useState(false);
   const [suggestions, setSuggestions] = useState<GeocodeSuggestion[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const [addressError, setAddressError] = useState("");
 
   useEffect(() => {
     const query = value.addressQuery.trim();
@@ -154,12 +155,14 @@ export function PredictionForm({
     if (query.length < 3) {
       setSuggestions([]);
       setAddressLoading(false);
+      setAddressError("");
       return;
     }
 
     const controller = new AbortController();
     const timeout = setTimeout(async () => {
       setAddressLoading(true);
+      setAddressError("");
       try {
         const response = await fetch(
           `/api/geocode?query=${encodeURIComponent(query)}`,
@@ -167,14 +170,17 @@ export function PredictionForm({
         );
         const data = (await response.json()) as {
           suggestions?: GeocodeSuggestion[];
+          error?: string;
         };
-        setSuggestions(response.ok ? (data.suggestions ?? []) : []);
+        setSuggestions(data.suggestions ?? []);
+        setAddressError(response.ok ? (data.error ?? "") : "Blad pobierania podpowiedzi.");
       } catch {
         setSuggestions([]);
+        setAddressError("Blad polaczenia z API geocoding.");
       } finally {
         setAddressLoading(false);
       }
-    }, 300);
+    }, 650);
 
     return () => {
       clearTimeout(timeout);
@@ -205,6 +211,8 @@ export function PredictionForm({
               value={value.addressQuery}
               loading={addressLoading}
               suggestions={showSuggestions ? suggestions : []}
+              error={showSuggestions ? addressError : ""}
+              isOpen={showSuggestions}
               onFocus={() => setShowSuggestions(true)}
               onBlur={() => setTimeout(() => setShowSuggestions(false), 120)}
               onChange={(addressQuery) => onChange({ ...value, addressQuery })}

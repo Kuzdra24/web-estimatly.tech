@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 
+import { getServerEnv } from "@/lib/env/server";
+
 type PricePredictionRequest = {
   city: string;
   latitude: number;
@@ -17,15 +19,24 @@ type PricePredictionRequest = {
   has_balcony: number | boolean;
 };
 
-const BACKEND_URL =
-  process.env.PRICE_PREDICTION_API_URL ??
-  "http://127.0.0.1:8000/predict";
-
 export async function POST(request: Request) {
+  let backendUrl: string;
+  try {
+    backendUrl = getServerEnv().pricePredictionApiUrl;
+  } catch (configError) {
+    const details =
+      configError instanceof Error ? configError.message : "Invalid server configuration.";
+    console.error(details);
+    return NextResponse.json(
+      { error: "Server is not configured correctly.", details },
+      { status: 503 },
+    );
+  }
+
   try {
     const payload = (await request.json()) as PricePredictionRequest;
 
-    const backendResponse = await fetch(BACKEND_URL, {
+    const backendResponse = await fetch(backendUrl, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -35,13 +46,16 @@ export async function POST(request: Request) {
     });
 
     if (!backendResponse.ok) {
-      const backendError = await backendResponse.text();
+      const backendText = await backendResponse.text();
+      let backendMessage: string | undefined;
+      try {
+        const parsed = JSON.parse(backendText) as { detail?: string; message?: string };
+        backendMessage = parsed.detail ?? parsed.message;
+      } catch {
+        backendMessage = backendText || undefined;
+      }
       return NextResponse.json(
-        {
-          error: "Backend prediction request failed.",
-          details: backendError,
-          status: backendResponse.status,
-        },
+        { error: "Niestety, nie obsługujemy jeszcze Twojej lokalizacji." },
         { status: 502 },
       );
     }
@@ -49,6 +63,7 @@ export async function POST(request: Request) {
     const data = await backendResponse.json();
     return NextResponse.json(data, { status: 200 });
   } catch (error) {
+    console.log(error)
     return NextResponse.json(
       {
         error: "Unexpected error while calling prediction backend.",
